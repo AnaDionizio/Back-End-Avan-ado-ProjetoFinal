@@ -126,6 +126,12 @@ public class FuncionarioService {
 
     // ---------- Auxiliares ----------
 
+    /** Usado também por outros módulos (ex.: EncomendaService). */
+    @Transactional(readOnly = true)
+    public Funcionario obterEntidade(Long id) {
+        return buscarEntidade(id);
+    }
+
     private Funcionario buscarEntidade(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException(

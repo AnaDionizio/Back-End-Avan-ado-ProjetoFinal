@@ -107,7 +107,7 @@ O modelo não exigiu `@OneToOne` nem `@ManyToMany`: a relação N:N entre `Encom
 
 | Entidade | Métodos | Regras |
 |---|---|---|
-| `Cliente` | `atualizarDados`, `desativar`, `reativar` | Nome e telefone obrigatórios. |
+| `Cliente` | `atualizarDados`, `desativar`, `reativar` | Nome, telefone e CPF obrigatórios; CPF único (não pode haver dois clientes com o mesmo CPF). |
 | `Funcionario` | `atualizarDados`, `alterarSenha`, `desativar`, `reativar` | Armazena apenas o hash da senha. |
 | `Produto` | `atualizarDados`, `alterarPreco`, `desativar`, `reativar` | Preço não pode ser negativo. |
 | `TipoEncomenda` | `atualizarDados`, `alterarPrazoAlteracao`, `desativar`, `reativar` | Prazo de alteração não pode ser negativo. |
@@ -198,7 +198,7 @@ src/main/java/sistema_encomendas/
 │
 ├── encomenda/
 │   ├── controller/      EncomendaController
-│   ├── dto/             EncomendaResponseDTO, EncomendaServiceDTO
+│   ├── dto/             EncomendaRequestDTO, EncomendaResponseDTO, AlterarStatusRequestDTO
 │   ├── entity/          Encomenda, ItemEncomenda
 │   ├── mapper/          EncomendaMapper
 │   ├── repository/      EncomendaRepository
@@ -311,10 +311,39 @@ Content-Type: application/json
 
 | Método | Rota | Descrição |
 |---|---|---|
-| `POST` | `/encomendas` | Registra uma encomenda |
+| `POST` | `/encomendas` | Registra uma encomenda (cliente, funcionário e tipo precisam estar ativos) |
 | `GET` | `/encomendas` | Lista todas as encomendas |
 | `GET` | `/encomendas/{id}` | Busca uma encomenda pelo id |
-| `DELETE` | `/encomendas/{id}` | Exclui uma encomenda |
+| `PATCH` | `/encomendas/{id}/status` | Avança o status, respeitando a ordem permitida |
+| `PATCH` | `/encomendas/{id}/cancelar` | Cancela a encomenda |
+
+Encomendas não são excluídas: são canceladas, para preservar pagamentos e histórico.
+
+<details>
+<summary>Exemplos de requisição</summary>
+
+```http
+POST /encomendas
+Content-Type: application/json
+
+{
+  "dataEntrega": "2026-12-20",
+  "observacoes": "Bolo de chocolate, sem lactose",
+  "canalAtendimento": "WHATSAPP",
+  "clienteId": 1,
+  "funcionarioId": 1,
+  "tipoEncomendaId": 1
+}
+```
+
+```http
+PATCH /encomendas/1/status
+Content-Type: application/json
+
+{ "status": "AGUARDANDO_PRODUCAO" }
+```
+
+</details>
 
 ---
 
@@ -326,9 +355,8 @@ O `GlobalExceptionHandler` (`@RestControllerAdvice`) centraliza os erros da API 
 |---|---|---|
 | Recurso não encontrado | `RecursoNaoEncontradoException` | `404 Not Found` |
 | Dados de entrada inválidos (Bean Validation) | `MethodArgumentNotValidException` | `400 Bad Request` |
+| Regra da aplicação verificada no service (ex.: CPF ou e-mail já cadastrado, cliente inativo) | `RegraDeNegocioException` | `409 Conflict` |
 | Violação de regra de domínio nas entidades | `IllegalArgumentException`, `IllegalStateException` | `422 Unprocessable Entity` |
-
-A exceção `RegraDeNegocioException` é usada pelos services para regras da aplicação, como e-mail duplicado ou senha ausente no cadastro.
 
 ---
 

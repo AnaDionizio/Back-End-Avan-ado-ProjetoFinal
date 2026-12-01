@@ -57,7 +57,7 @@ public class Encomenda {
     @Column(nullable = false)
     private boolean alteracaoExcepcionalAutorizada = false;
 
-    @OneToMany(mappedBy = "encomenda")
+    @OneToMany(mappedBy = "encomenda", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemEncomenda> itens = new ArrayList<>();
 
     @OneToMany(mappedBy = "encomenda")

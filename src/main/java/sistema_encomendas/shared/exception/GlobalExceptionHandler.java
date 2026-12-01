@@ -17,6 +17,12 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    /** Regras da aplicação verificadas nos services (ex.: CPF ou e-mail já cadastrado). */
+    @ExceptionHandler(RegraDeNegocioException.class)
+    public ProblemDetail regraDaAplicacao(RegraDeNegocioException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     /** Falhas de validação dos DTOs (@Valid). */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail validacao(MethodArgumentNotValidException ex) {

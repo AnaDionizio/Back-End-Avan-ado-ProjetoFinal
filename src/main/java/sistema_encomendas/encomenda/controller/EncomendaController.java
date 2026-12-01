@@ -1,11 +1,24 @@
 package sistema_encomendas.encomenda.controller;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import sistema_encomendas.encomenda.entity.Encomenda;
-import sistema_encomendas.encomenda.service.EncomendaService;
-
+import java.net.URI;
 import java.util.List;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import sistema_encomendas.encomenda.dto.AlterarStatusRequestDTO;
+import sistema_encomendas.encomenda.dto.EncomendaRequestDTO;
+import sistema_encomendas.encomenda.dto.EncomendaResponseDTO;
+import sistema_encomendas.encomenda.service.EncomendaService;
 
 @RestController
 @RequestMapping("/encomendas")
@@ -18,33 +31,32 @@ public class EncomendaController {
     }
 
     @PostMapping
-    public ResponseEntity<Encomenda> cadastrar(
-            @RequestBody Encomenda encomenda) {
-
-        Encomenda novaEncomenda = service.salvar(encomenda);
-
-        return ResponseEntity.ok(novaEncomenda);
+    public ResponseEntity<EncomendaResponseDTO> registrar(@Valid @RequestBody EncomendaRequestDTO dto) {
+        EncomendaResponseDTO criada = service.registrar(dto);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(criada.id()).toUri();
+        return ResponseEntity.created(location).body(criada);
     }
 
     @GetMapping
-    public ResponseEntity<List<Encomenda>> listarTodas() {
-
-        return ResponseEntity.ok(service.listarTodas());
+    public List<EncomendaResponseDTO> listarTodas() {
+        return service.listarTodas();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Encomenda> buscarPorId(
-            @PathVariable Long id) {
-
-        return ResponseEntity.ok(service.buscarPorId(id));
+    public EncomendaResponseDTO buscarPorId(@PathVariable Long id) {
+        return service.buscarPorId(id);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(
-            @PathVariable Long id) {
+    @PatchMapping("/{id}/status")
+    public EncomendaResponseDTO alterarStatus(@PathVariable Long id,
+                                              @Valid @RequestBody AlterarStatusRequestDTO dto) {
+        return service.alterarStatus(id, dto.status());
+    }
 
-        service.excluir(id);
-
-        return ResponseEntity.noContent().build();
+    /** Encomendas não são excluídas: são canceladas, preservando o histórico. */
+    @PatchMapping("/{id}/cancelar")
+    public EncomendaResponseDTO cancelar(@PathVariable Long id) {
+        return service.cancelar(id);
     }
 }
