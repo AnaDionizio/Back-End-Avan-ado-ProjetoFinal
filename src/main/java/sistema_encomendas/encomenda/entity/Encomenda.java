@@ -10,6 +10,7 @@ import sistema_encomendas.pagamento.entity.Pagamento;
 import sistema_encomendas.historico.entity.HistoricoAlteracao;
 import sistema_encomendas.produto.entity.Produto;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -157,6 +158,7 @@ public class Encomenda {
             Integer quantidade) {
 
         Objects.requireNonNull(produto);
+        garantirQueAceitaAlteracoes();
 
         if (!produto.isAtivo()) {
             throw new IllegalStateException(
@@ -173,6 +175,60 @@ public class Encomenda {
         itens.add(item);
 
         return item;
+    }
+
+    // Altera a quantidade de um item já existente na encomenda
+    public ItemEncomenda alterarQuantidadeItem(
+            Long itemId,
+            Integer novaQuantidade) {
+
+        garantirQueAceitaAlteracoes();
+
+        ItemEncomenda item = buscarItem(itemId);
+        item.alterarQuantidade(novaQuantidade);
+
+        return item;
+    }
+
+    // Remove um item da encomenda
+    public void removerItem(Long itemId) {
+
+        garantirQueAceitaAlteracoes();
+
+        itens.remove(buscarItem(itemId));
+    }
+
+    // Soma os subtotais de todos os itens
+    public BigDecimal calcularValorTotal() {
+
+        return itens.stream()
+                .map(ItemEncomenda::getSubtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    // Itens só podem mudar enquanto a encomenda não foi entregue nem cancelada
+    private void garantirQueAceitaAlteracoes() {
+
+        if (status == StatusEncomenda.ENTREGUE
+                || status == StatusEncomenda.CANCELADA) {
+
+            throw new IllegalStateException(
+                    "Não é possível alterar os itens de uma encomenda entregue ou cancelada."
+            );
+        }
+    }
+
+    // Localiza um item desta encomenda pelo id
+    private ItemEncomenda buscarItem(Long itemId) {
+
+        Objects.requireNonNull(itemId);
+
+        return itens.stream()
+                .filter(item -> itemId.equals(item.getId()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Item " + itemId + " não pertence a esta encomenda."
+                ));
     }
 
     // Altera o status da encomenda

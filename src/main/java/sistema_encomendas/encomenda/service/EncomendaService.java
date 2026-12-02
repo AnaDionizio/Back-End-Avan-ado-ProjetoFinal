@@ -9,11 +9,14 @@ import sistema_encomendas.cliente.entity.Cliente;
 import sistema_encomendas.cliente.service.ClienteService;
 import sistema_encomendas.encomenda.dto.EncomendaRequestDTO;
 import sistema_encomendas.encomenda.dto.EncomendaResponseDTO;
+import sistema_encomendas.encomenda.dto.ItemEncomendaRequestDTO;
 import sistema_encomendas.encomenda.entity.Encomenda;
 import sistema_encomendas.encomenda.mapper.EncomendaMapper;
 import sistema_encomendas.encomenda.repository.EncomendaRepository;
 import sistema_encomendas.funcionario.entity.Funcionario;
 import sistema_encomendas.funcionario.service.FuncionarioService;
+import sistema_encomendas.produto.entity.Produto;
+import sistema_encomendas.produto.service.ProdutoService;
 import sistema_encomendas.shared.enums.StatusEncomenda;
 import sistema_encomendas.shared.exception.RecursoNaoEncontradoException;
 import sistema_encomendas.shared.exception.RegraDeNegocioException;
@@ -28,17 +31,20 @@ public class EncomendaService {
     private final ClienteService clienteService;
     private final FuncionarioService funcionarioService;
     private final TipoEncomendaService tipoEncomendaService;
+    private final ProdutoService produtoService;
 
     public EncomendaService(EncomendaRepository repository,
                             EncomendaMapper mapper,
                             ClienteService clienteService,
                             FuncionarioService funcionarioService,
-                            TipoEncomendaService tipoEncomendaService) {
+                            TipoEncomendaService tipoEncomendaService,
+                            ProdutoService produtoService) {
         this.repository = repository;
         this.mapper = mapper;
         this.clienteService = clienteService;
         this.funcionarioService = funcionarioService;
         this.tipoEncomendaService = tipoEncomendaService;
+        this.produtoService = produtoService;
     }
 
     @Transactional
@@ -66,6 +72,15 @@ public class EncomendaService {
                 funcionario,
                 tipo);
 
+        // Itens enviados junto com o cadastro (opcional)
+        if (dto.itens() != null) {
+            for (ItemEncomendaRequestDTO itemDto : dto.itens()) {
+                Produto produto = produtoService.obterEntidade(itemDto.produtoId());
+                encomenda.adicionarItem(produto, itemDto.quantidade());
+            }
+        }
+
+        // O cascade da entidade salva os itens junto com a encomenda.
         return mapper.toResponse(repository.save(encomenda));
     }
 
@@ -91,6 +106,47 @@ public class EncomendaService {
         Encomenda encomenda = obterEntidade(id);
         encomenda.cancelar();
         return mapper.toResponse(encomenda);
+    }
+
+    @Transactional
+    public EncomendaResponseDTO adicionarItem(Long id, ItemEncomendaRequestDTO dto) {
+        Encomenda encomenda = obterEntidade(id);
+        Produto produto = produtoService.obterEntidade(dto.produtoId());
+
+        encomenda.adicionarItem(produto, dto.quantidade());
+
+        // Grava agora para que o novo item já volte com id na resposta.
+        repository.flush();
+        return mapper.toResponse(encomenda);
+    }
+
+    @Transactional
+    public EncomendaResponseDTO alterarQuantidadeItem(Long id, Long itemId, Integer novaQuantidade) {
+        Encomenda encomenda = obterEntidade(id);
+        garantirQueItemExiste(encomenda, itemId);
+
+        encomenda.alterarQuantidadeItem(itemId, novaQuantidade);
+        return mapper.toResponse(encomenda);
+    }
+
+    @Transactional
+    public EncomendaResponseDTO removerItem(Long id, Long itemId) {
+        Encomenda encomenda = obterEntidade(id);
+        garantirQueItemExiste(encomenda, itemId);
+
+        encomenda.removerItem(itemId);
+        return mapper.toResponse(encomenda);
+    }
+
+    /** Devolve 404 quando o item não pertence à encomenda informada. */
+    private void garantirQueItemExiste(Encomenda encomenda, Long itemId) {
+        boolean existe = encomenda.getItens().stream()
+                .anyMatch(item -> itemId.equals(item.getId()));
+
+        if (!existe) {
+            throw new RecursoNaoEncontradoException(
+                    "Item " + itemId + " não encontrado na encomenda " + encomenda.getId());
+        }
     }
 
     /** Usado também por outros módulos (ex.: futuros PagamentoService e HistoricoService). */

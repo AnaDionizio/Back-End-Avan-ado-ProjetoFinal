@@ -1,14 +1,19 @@
 package sistema_encomendas.encomenda.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import sistema_encomendas.shared.enums.CanalAtendimento;
 
-/** Dados de entrada para registrar uma encomenda. */
+/**
+ * Dados de entrada para registrar uma encomenda.
+ * A lista de itens é opcional: os itens também podem ser adicionados depois.
+ */
 public record EncomendaRequestDTO(
 
         @NotNull(message = "A data de entrega é obrigatória")
@@ -28,6 +33,8 @@ public record EncomendaRequestDTO(
         Long funcionarioId,
 
         @NotNull(message = "O tipo de encomenda é obrigatório")
-        Long tipoEncomendaId
+        Long tipoEncomendaId,
+
+        List<@Valid ItemEncomendaRequestDTO> itens
 ) {
 }

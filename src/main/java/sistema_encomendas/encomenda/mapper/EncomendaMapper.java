@@ -1,10 +1,11 @@
-
 package sistema_encomendas.encomenda.mapper;
 
 import org.springframework.stereotype.Component;
 
 import sistema_encomendas.encomenda.dto.EncomendaResponseDTO;
+import sistema_encomendas.encomenda.dto.ItemEncomendaResponseDTO;
 import sistema_encomendas.encomenda.entity.Encomenda;
+import sistema_encomendas.encomenda.entity.ItemEncomenda;
 
 import java.util.List;
 
@@ -21,7 +22,20 @@ public class EncomendaMapper {
                 encomenda.getStatus(),
                 encomenda.getCliente().getId(),
                 encomenda.getFuncionarioResponsavel().getId(),
-                encomenda.getTipoEncomenda().getId()
+                encomenda.getTipoEncomenda().getId(),
+                encomenda.getItens().stream().map(this::toItemResponse).toList(),
+                encomenda.calcularValorTotal()
+        );
+    }
+
+    public ItemEncomendaResponseDTO toItemResponse(ItemEncomenda item) {
+        return new ItemEncomendaResponseDTO(
+                item.getId(),
+                item.getProduto().getId(),
+                item.getProduto().getNome(),
+                item.getQuantidade(),
+                item.getPrecoUnitario(),
+                item.getSubtotal()
         );
     }
 

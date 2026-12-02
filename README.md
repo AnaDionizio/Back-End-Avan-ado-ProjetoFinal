@@ -111,7 +111,7 @@ O modelo não exigiu `@OneToOne` nem `@ManyToMany`: a relação N:N entre `Encom
 | `Funcionario` | `atualizarDados`, `alterarSenha`, `desativar`, `reativar` | Armazena apenas o hash da senha. |
 | `Produto` | `atualizarDados`, `alterarPreco`, `desativar`, `reativar` | Preço não pode ser negativo. |
 | `TipoEncomenda` | `atualizarDados`, `alterarPrazoAlteracao`, `desativar`, `reativar` | Prazo de alteração não pode ser negativo. |
-| `Encomenda` | `adicionarItem`, `alterarStatus`, `cancelar`, `atualizarInformacoes`, `podeSerAlterada`, `autorizarAlteracaoExcepcional` | Data de entrega não pode estar no passado; produto inativo não pode ser adicionado; transições de status seguem a ordem `REGISTRADA → AGUARDANDO_PRODUCAO → EM_PRODUCAO → EM_FINALIZACAO → PRONTA → ENTREGUE` (cancelamento permitido antes da entrega); encomenda entregue ou cancelada não pode ser alterada; após o prazo, a alteração exige autorização excepcional, válida para uma única alteração. |
+| `Encomenda` | `adicionarItem`, `alterarQuantidadeItem`, `removerItem`, `calcularValorTotal`, `alterarStatus`, `cancelar`, `atualizarInformacoes`, `podeSerAlterada`, `autorizarAlteracaoExcepcional` | Data de entrega não pode estar no passado; produto inativo não pode ser adicionado; itens não podem ser adicionados, alterados ou removidos em encomenda entregue ou cancelada; o valor total é a soma dos subtotais dos itens; transições de status seguem a ordem `REGISTRADA → AGUARDANDO_PRODUCAO → EM_PRODUCAO → EM_FINALIZACAO → PRONTA → ENTREGUE` (cancelamento permitido antes da entrega); encomenda entregue ou cancelada não pode ser alterada; após o prazo, a alteração exige autorização excepcional, válida para uma única alteração. |
 | `ItemEncomenda` | `alterarQuantidade` | Quantidade maior que zero; guarda o preço do produto no momento do pedido e recalcula o subtotal. |
 | `Pagamento` | `alterarValor`, `alterarFormaPagamento`, `atualizarObservacao` | Valor maior que zero; não é possível registrar pagamento para encomenda cancelada. |
 | `HistoricoAlteracao` | construtor | Campo alterado e motivo obrigatórios; data registrada automaticamente. Registro imutável após criado. |
@@ -198,14 +198,20 @@ src/main/java/sistema_encomendas/
 │
 ├── encomenda/
 │   ├── controller/      EncomendaController
-│   ├── dto/             EncomendaRequestDTO, EncomendaResponseDTO, AlterarStatusRequestDTO
+│   ├── dto/             EncomendaRequestDTO, EncomendaResponseDTO, AlterarStatusRequestDTO,
+│   │                    ItemEncomendaRequestDTO, ItemEncomendaResponseDTO, QuantidadeItemRequestDTO
 │   ├── entity/          Encomenda, ItemEncomenda
 │   ├── mapper/          EncomendaMapper
 │   ├── repository/      EncomendaRepository
 │   └── service/         EncomendaService
 │
 ├── produto/
-│   └── entity/          Produto
+│   ├── controller/      ProdutoController
+│   ├── dto/             ProdutoRequestDTO, ProdutoResponseDTO, PrecoRequestDTO
+│   ├── entity/          Produto
+│   ├── mapper/          ProdutoMapper
+│   ├── repository/      ProdutoRepository
+│   └── service/         ProdutoService
 │
 ├── pagamento/
 │   └── entity/          Pagamento
@@ -225,8 +231,8 @@ src/main/java/sistema_encomendas/
 | `cliente` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `funcionario` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `tipoencomenda` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `encomenda` | ✅ | ✅ | ✅ | 🟡 | ✅ | 🟡 |
-| `produto` | ✅ | — | — | — | — | — |
+| `encomenda` | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
+| `produto` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `pagamento` | ✅ | — | — | — | — | — |
 | `historico` | ✅ | — | — | — | — | — |
 
@@ -307,7 +313,37 @@ Content-Type: application/json
 | `PATCH` | `/tipos-encomenda/{id}/desativar` | Desativa o tipo |
 | `PATCH` | `/tipos-encomenda/{id}/reativar` | Reativa o tipo |
 
-### Encomendas: `/encomendas` *(estrutura inicial)*
+### Produtos: `/produtos`
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/produtos` | Cadastra um produto |
+| `GET` | `/produtos` | Lista produtos (filtros opcionais: `?ativo=`, `?nome=`) |
+| `GET` | `/produtos/{id}` | Busca um produto pelo id |
+| `PUT` | `/produtos/{id}` | Atualiza nome, descrição e preço |
+| `PATCH` | `/produtos/{id}/preco` | Altera só o preço |
+| `PATCH` | `/produtos/{id}/desativar` | Desativa o produto (não pode mais ser adicionado a encomendas) |
+| `PATCH` | `/produtos/{id}/reativar` | Reativa o produto |
+
+Mudar o preço de um produto não altera encomendas já registradas: cada item guarda o preço praticado no momento do pedido.
+
+<details>
+<summary>Exemplo de requisição</summary>
+
+```http
+POST /produtos
+Content-Type: application/json
+
+{
+  "nome": "Bolo de chocolate",
+  "descricao": "Bolo de 1 kg com cobertura de brigadeiro",
+  "preco": 85.00
+}
+```
+
+</details>
+
+### Encomendas: `/encomendas` *(itens implementados; edição com histórico na próxima etapa)*
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -316,6 +352,11 @@ Content-Type: application/json
 | `GET` | `/encomendas/{id}` | Busca uma encomenda pelo id |
 | `PATCH` | `/encomendas/{id}/status` | Avança o status, respeitando a ordem permitida |
 | `PATCH` | `/encomendas/{id}/cancelar` | Cancela a encomenda |
+| `POST` | `/encomendas/{id}/itens` | Adiciona um item (produto e quantidade) |
+| `PATCH` | `/encomendas/{id}/itens/{itemId}` | Altera a quantidade de um item |
+| `DELETE` | `/encomendas/{id}/itens/{itemId}` | Remove um item |
+
+As respostas de encomenda trazem a lista de itens (com preço unitário e subtotal) e o **valor total**. Os itens podem ser enviados já no cadastro ou adicionados depois. Itens não podem ser mexidos em encomenda entregue ou cancelada.
 
 Encomendas não são excluídas: são canceladas, para preservar pagamentos e histórico.
 
@@ -332,8 +373,26 @@ Content-Type: application/json
   "canalAtendimento": "WHATSAPP",
   "clienteId": 1,
   "funcionarioId": 1,
-  "tipoEncomendaId": 1
+  "tipoEncomendaId": 1,
+  "itens": [
+    { "produtoId": 1, "quantidade": 1 },
+    { "produtoId": 2, "quantidade": 50 }
+  ]
 }
+```
+
+```http
+POST /encomendas/1/itens
+Content-Type: application/json
+
+{ "produtoId": 3, "quantidade": 2 }
+```
+
+```http
+PATCH /encomendas/1/itens/2
+Content-Type: application/json
+
+{ "quantidade": 100 }
 ```
 
 ```http
@@ -439,8 +498,8 @@ Ao iniciar, a aplicação gera as tabelas `clientes`, `funcionarios`, `produtos`
 |---|---|---|
 | 1ª entrega | Proposta do sistema | ✅ Concluída |
 | 2ª entrega | Modelagem do domínio, diagrama UML e definição da arquitetura | ✅ Concluída |
-| Etapa atual | Repositories, Services, DTOs, Mappers, Controllers e tratamento de exceções dos módulos `cliente`, `funcionario`, `tipoencomenda` e `encomenda` | 🟡 Em andamento |
-| Próximas etapas | Módulos `produto`, `pagamento` e `historico`; evolução do módulo `encomenda` (DTOs de entrada, itens, status e alterações); testes | Planejado |
+| Etapa atual | Repositories, Services, DTOs, Mappers, Controllers e tratamento de exceções dos módulos `cliente`, `funcionario`, `tipoencomenda`, `produto` e `encomenda` (com itens e valor total) | 🟡 Em andamento |
+| Próximas etapas | Edição da encomenda com registro de histórico; módulos `pagamento` e `historico`; testes | Planejado |
 
 ---
 
