@@ -12,12 +12,15 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import sistema_encomendas.encomenda.dto.AlterarStatusRequestDTO;
+import sistema_encomendas.encomenda.dto.AtualizarEncomendaRequestDTO;
+import sistema_encomendas.encomenda.dto.AutorizarAlteracaoRequestDTO;
 import sistema_encomendas.encomenda.dto.EncomendaRequestDTO;
 import sistema_encomendas.encomenda.dto.EncomendaResponseDTO;
 import sistema_encomendas.encomenda.dto.ItemEncomendaRequestDTO;
@@ -50,6 +53,20 @@ public class EncomendaController {
     @GetMapping("/{id}")
     public EncomendaResponseDTO buscarPorId(@PathVariable Long id) {
         return service.buscarPorId(id);
+    }
+
+    /** Altera data de entrega e observações (respeitando o prazo) e registra no histórico. */
+    @PutMapping("/{id}")
+    public EncomendaResponseDTO atualizar(@PathVariable Long id,
+                                          @Valid @RequestBody AtualizarEncomendaRequestDTO dto) {
+        return service.atualizar(id, dto);
+    }
+
+    /** Libera uma alteração depois do prazo (vale para uma única alteração). */
+    @PatchMapping("/{id}/autorizar-alteracao")
+    public EncomendaResponseDTO autorizarAlteracao(@PathVariable Long id,
+                                                   @Valid @RequestBody AutorizarAlteracaoRequestDTO dto) {
+        return service.autorizarAlteracao(id, dto);
     }
 
     @PatchMapping("/{id}/status")

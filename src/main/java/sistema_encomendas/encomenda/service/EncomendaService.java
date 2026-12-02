@@ -1,12 +1,16 @@
 package sistema_encomendas.encomenda.service;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import sistema_encomendas.cliente.entity.Cliente;
 import sistema_encomendas.cliente.service.ClienteService;
+import sistema_encomendas.encomenda.dto.AtualizarEncomendaRequestDTO;
+import sistema_encomendas.encomenda.dto.AutorizarAlteracaoRequestDTO;
 import sistema_encomendas.encomenda.dto.EncomendaRequestDTO;
 import sistema_encomendas.encomenda.dto.EncomendaResponseDTO;
 import sistema_encomendas.encomenda.dto.ItemEncomendaRequestDTO;
@@ -15,6 +19,7 @@ import sistema_encomendas.encomenda.mapper.EncomendaMapper;
 import sistema_encomendas.encomenda.repository.EncomendaRepository;
 import sistema_encomendas.funcionario.entity.Funcionario;
 import sistema_encomendas.funcionario.service.FuncionarioService;
+import sistema_encomendas.historico.service.HistoricoAlteracaoService;
 import sistema_encomendas.produto.entity.Produto;
 import sistema_encomendas.produto.service.ProdutoService;
 import sistema_encomendas.shared.enums.StatusEncomenda;
@@ -32,19 +37,22 @@ public class EncomendaService {
     private final FuncionarioService funcionarioService;
     private final TipoEncomendaService tipoEncomendaService;
     private final ProdutoService produtoService;
+    private final HistoricoAlteracaoService historicoService;
 
     public EncomendaService(EncomendaRepository repository,
                             EncomendaMapper mapper,
                             ClienteService clienteService,
                             FuncionarioService funcionarioService,
                             TipoEncomendaService tipoEncomendaService,
-                            ProdutoService produtoService) {
+                            ProdutoService produtoService,
+                            HistoricoAlteracaoService historicoService) {
         this.repository = repository;
         this.mapper = mapper;
         this.clienteService = clienteService;
         this.funcionarioService = funcionarioService;
         this.tipoEncomendaService = tipoEncomendaService;
         this.produtoService = produtoService;
+        this.historicoService = historicoService;
     }
 
     @Transactional
@@ -108,6 +116,63 @@ public class EncomendaService {
         return mapper.toResponse(encomenda);
     }
 
+    /**
+     * Altera data de entrega e observações.
+     * A entidade verifica o prazo de alteração (ou a autorização excepcional);
+     * cada campo que mudar gera um registro no histórico.
+     */
+    @Transactional
+    public EncomendaResponseDTO atualizar(Long id, AtualizarEncomendaRequestDTO dto) {
+        Encomenda encomenda = obterEntidade(id);
+        Funcionario funcionario = obterFuncionarioAtivo(dto.funcionarioId());
+        LocalDate hoje = LocalDate.now();
+
+        LocalDate dataAnterior = encomenda.getDataEntrega();
+        String observacoesAnteriores = encomenda.getObservacoes();
+        boolean mudouData = !dto.dataEntrega().equals(dataAnterior);
+        boolean mudouObservacoes = !Objects.equals(dto.observacoes(), observacoesAnteriores);
+
+        if (!mudouData && !mudouObservacoes) {
+            throw new RegraDeNegocioException("Nenhuma alteração foi informada");
+        }
+
+        // Fora do prazo, a alteração só passa se houver autorização excepcional.
+        boolean excepcional = !encomenda.podeSerAlterada(hoje);
+
+        encomenda.atualizarInformacoes(dto.observacoes(), dto.dataEntrega(), hoje);
+
+        if (mudouData) {
+            historicoService.registrar("dataEntrega", String.valueOf(dataAnterior),
+                    String.valueOf(dto.dataEntrega()), dto.motivo(), excepcional, encomenda, funcionario);
+        }
+        if (mudouObservacoes) {
+            historicoService.registrar("observacoes", observacoesAnteriores,
+                    dto.observacoes(), dto.motivo(), excepcional, encomenda, funcionario);
+        }
+        return mapper.toResponse(encomenda);
+    }
+
+    /** Libera uma única alteração depois do prazo, registrando quem autorizou e por quê. */
+    @Transactional
+    public EncomendaResponseDTO autorizarAlteracao(Long id, AutorizarAlteracaoRequestDTO dto) {
+        Encomenda encomenda = obterEntidade(id);
+        Funcionario funcionario = obterFuncionarioAtivo(dto.funcionarioId());
+
+        if (encomenda.getStatus() == StatusEncomenda.ENTREGUE
+                || encomenda.getStatus() == StatusEncomenda.CANCELADA) {
+            throw new RegraDeNegocioException("Encomenda entregue ou cancelada não pode ser alterada");
+        }
+        if (encomenda.podeSerAlterada(LocalDate.now())) {
+            throw new RegraDeNegocioException(
+                    "A encomenda ainda está dentro do prazo de alteração; não é preciso autorização");
+        }
+
+        encomenda.autorizarAlteracaoExcepcional();
+        historicoService.registrar("autorizacaoExcepcional", "não autorizada", "autorizada",
+                dto.motivo(), true, encomenda, funcionario);
+        return mapper.toResponse(encomenda);
+    }
+
     @Transactional
     public EncomendaResponseDTO adicionarItem(Long id, ItemEncomendaRequestDTO dto) {
         Encomenda encomenda = obterEntidade(id);
@@ -136,6 +201,14 @@ public class EncomendaService {
 
         encomenda.removerItem(itemId);
         return mapper.toResponse(encomenda);
+    }
+
+    private Funcionario obterFuncionarioAtivo(Long funcionarioId) {
+        Funcionario funcionario = funcionarioService.obterEntidade(funcionarioId);
+        if (!funcionario.isAtivo()) {
+            throw new RegraDeNegocioException("O funcionário informado está inativo");
+        }
+        return funcionario;
     }
 
     /** Devolve 404 quando o item não pertence à encomenda informada. */
