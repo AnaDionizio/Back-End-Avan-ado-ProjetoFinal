@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Encomendas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <div class="app">
+    <aside class="lateral">
+      <a class="marca" href="#/encomendas">
+        <span class="marca-icone" aria-hidden="true"></span>
+        <span>Encomendas</span>
+      </a>
+
+      <nav aria-label="Principal">
+        <a href="#/encomendas" data-rota="encomendas">Quadro de produção</a>
+        <a href="#/encomendas/nova" data-rota="nova">Nova encomenda</a>
+        <p class="nav-grupo">Cadastros</p>
+        <a href="#/clientes" data-rota="clientes">Clientes</a>
+        <a href="#/produtos" data-rota="produtos">Produtos</a>
+        <a href="#/tipos" data-rota="tipos">Tipos de encomenda</a>
+        <a href="#/funcionarios" data-rota="funcionarios">Funcionários</a>
+      </nav>
+
+      <label class="operador">
+        <span>Atendendo como</span>
+        <select id="operador" aria-describedby="operador-ajuda"></select>
+        <small id="operador-ajuda">Fica registrado nas encomendas, alterações e pagamentos.</small>
+      </label>
+    </aside>
+
+    <main id="conteudo" tabindex="-1">
+      <p class="carregando">Carregando…</p>
+    </main>
+  </div>
+
+  <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

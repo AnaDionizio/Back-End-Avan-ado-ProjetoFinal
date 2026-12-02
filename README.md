@@ -15,11 +15,13 @@ Depois da modelagem do domínio (2ª entrega), esta etapa implementa as camadas 
 5. [Diagrama de classes UML](#diagrama-de-classes-uml)
 6. [Arquitetura do projeto](#arquitetura-do-projeto)
 7. [Organização do código](#organização-do-código)
-8. [Endpoints da API](#endpoints-da-api)
-9. [Tratamento de exceções](#tratamento-de-exceções)
-10. [Como executar o projeto](#como-executar-o-projeto)
-11. [Status do desenvolvimento](#status-do-desenvolvimento)
-12. [Integrantes](#integrantes)
+8. [Interface web](#interface-web)
+9. [Endpoints da API](#endpoints-da-api)
+10. [Tratamento de exceções](#tratamento-de-exceções)
+11. [Como executar o projeto](#como-executar-o-projeto)
+12. [Testes automatizados](#testes-automatizados)
+13. [Status do desenvolvimento](#status-do-desenvolvimento)
+14. [Integrantes](#integrantes)
 
 ---
 
@@ -113,7 +115,7 @@ O modelo não exigiu `@OneToOne` nem `@ManyToMany`: a relação N:N entre `Encom
 | `TipoEncomenda` | `atualizarDados`, `alterarPrazoAlteracao`, `desativar`, `reativar` | Prazo de alteração não pode ser negativo. |
 | `Encomenda` | `adicionarItem`, `alterarQuantidadeItem`, `removerItem`, `calcularValorTotal`, `alterarStatus`, `cancelar`, `atualizarInformacoes`, `podeSerAlterada`, `autorizarAlteracaoExcepcional` | Data de entrega não pode estar no passado; produto inativo não pode ser adicionado; itens não podem ser adicionados, alterados ou removidos em encomenda entregue ou cancelada; o valor total é a soma dos subtotais dos itens; transições de status seguem a ordem `REGISTRADA → AGUARDANDO_PRODUCAO → EM_PRODUCAO → EM_FINALIZACAO → PRONTA → ENTREGUE` (cancelamento permitido antes da entrega); encomenda entregue ou cancelada não pode ser alterada; após o prazo, a alteração exige autorização excepcional, válida para uma única alteração. |
 | `ItemEncomenda` | `alterarQuantidade` | Quantidade maior que zero; guarda o preço do produto no momento do pedido e recalcula o subtotal. |
-| `Pagamento` | `alterarValor`, `alterarFormaPagamento`, `atualizarObservacao` | Valor maior que zero; não é possível registrar pagamento para encomenda cancelada. |
+| `Pagamento` | `alterarValor`, `alterarFormaPagamento`, `atualizarObservacao` | Valor maior que zero; não é possível registrar pagamento para encomenda cancelada. No service: a soma dos pagamentos nunca passa do valor total da encomenda, e itens não podem ser reduzidos abaixo do que já foi pago. |
 | `HistoricoAlteracao` | construtor | Campo alterado e motivo obrigatórios; data registrada automaticamente. Registro imutável após criado. |
 
 ---
@@ -199,7 +201,8 @@ src/main/java/sistema_encomendas/
 ├── encomenda/
 │   ├── controller/      EncomendaController
 │   ├── dto/             EncomendaRequestDTO, EncomendaResponseDTO, AlterarStatusRequestDTO,
-│   │                    ItemEncomendaRequestDTO, ItemEncomendaResponseDTO, QuantidadeItemRequestDTO
+│   │                    ItemEncomendaRequestDTO, ItemEncomendaResponseDTO, QuantidadeItemRequestDTO,
+│   │                    AtualizarEncomendaRequestDTO, AutorizarAlteracaoRequestDTO
 │   ├── entity/          Encomenda, ItemEncomenda
 │   ├── mapper/          EncomendaMapper
 │   ├── repository/      EncomendaRepository
@@ -214,10 +217,21 @@ src/main/java/sistema_encomendas/
 │   └── service/         ProdutoService
 │
 ├── pagamento/
-│   └── entity/          Pagamento
+│   ├── controller/      PagamentoController
+│   ├── dto/             PagamentoRequestDTO, PagamentoResponseDTO, ResumoPagamentosResponseDTO,
+│   │                    ValorPagamentoRequestDTO, FormaPagamentoRequestDTO, ObservacaoPagamentoRequestDTO
+│   ├── entity/          Pagamento
+│   ├── mapper/          PagamentoMapper
+│   ├── repository/      PagamentoRepository
+│   └── service/         PagamentoService
 │
 ├── historico/
-│   └── entity/          HistoricoAlteracao
+│   ├── controller/      HistoricoAlteracaoController
+│   ├── dto/             HistoricoAlteracaoResponseDTO
+│   ├── entity/          HistoricoAlteracao
+│   ├── mapper/          HistoricoAlteracaoMapper
+│   ├── repository/      HistoricoAlteracaoRepository
+│   └── service/         HistoricoAlteracaoService
 │
 └── shared/
     ├── enums/           CanalAtendimento, FormaPagamento, SetorFuncionario, StatusEncomenda
@@ -231,12 +245,34 @@ src/main/java/sistema_encomendas/
 | `cliente` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `funcionario` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `tipoencomenda` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `encomenda` | ✅ | ✅ | ✅ | ✅ | ✅ | 🟡 |
+| `encomenda` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `produto` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| `pagamento` | ✅ | — | — | — | — | — |
-| `historico` | ✅ | — | — | — | — | — |
+| `pagamento` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| `historico` | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-✅ implementado · 🟡 estrutura inicial (em evolução) · — próxima etapa
+✅ implementado
+
+---
+
+## Interface web
+
+O projeto inclui uma interface simples (HTML, CSS e JavaScript puros, sem instalar nada) em `src/main/resources/static`. O próprio Spring Boot serve as páginas: com a aplicação rodando, abra **http://localhost:8080** no navegador.
+
+| Tela | O que dá para fazer |
+|---|---|
+| **Quadro de produção** | Ver as encomendas em colunas por etapa (Registrada → Entregue), com data de entrega, atraso e valor; buscar por cliente ou número |
+| **Encomenda** | Avançar o status, cancelar, adicionar/alterar/remover itens, alterar data e observações (respeitando o prazo), autorizar alteração fora do prazo, registrar pagamentos e ver o histórico |
+| **Nova encomenda** | Escolher cliente, tipo, canal, data e montar os itens com o total calculado |
+| **Cadastros** | Clientes, produtos, tipos de encomenda e funcionários: cadastrar, editar, desativar e reativar |
+
+No menu lateral, **"Atendendo como"** define o funcionário usado automaticamente nas ações que pedem um responsável (registrar encomenda, alterar, autorizar e receber pagamento). As mensagens de erro da API (por exemplo, prazo encerrado ou pagamento acima do saldo) aparecem na própria tela.
+
+```text
+src/main/resources/static/
+├── index.html   estrutura da página e menu
+├── styles.css   visual
+└── app.js       telas e chamadas à API (fetch)
+```
 
 ---
 
@@ -343,13 +379,16 @@ Content-Type: application/json
 
 </details>
 
-### Encomendas: `/encomendas` *(itens implementados; edição com histórico na próxima etapa)*
+### Encomendas: `/encomendas`
 
 | Método | Rota | Descrição |
 |---|---|---|
 | `POST` | `/encomendas` | Registra uma encomenda (cliente, funcionário e tipo precisam estar ativos) |
 | `GET` | `/encomendas` | Lista todas as encomendas |
 | `GET` | `/encomendas/{id}` | Busca uma encomenda pelo id |
+| `PUT` | `/encomendas/{id}` | Altera data de entrega e observações (respeita o prazo e registra no histórico) |
+| `PATCH` | `/encomendas/{id}/autorizar-alteracao` | Autoriza uma alteração depois do prazo (vale uma vez) |
+| `GET` | `/encomendas/{id}/historico` | Lista o histórico de alterações da encomenda |
 | `PATCH` | `/encomendas/{id}/status` | Avança o status, respeitando a ordem permitida |
 | `PATCH` | `/encomendas/{id}/cancelar` | Cancela a encomenda |
 | `POST` | `/encomendas/{id}/itens` | Adiciona um item (produto e quantidade) |
@@ -357,6 +396,8 @@ Content-Type: application/json
 | `DELETE` | `/encomendas/{id}/itens/{itemId}` | Remove um item |
 
 As respostas de encomenda trazem a lista de itens (com preço unitário e subtotal) e o **valor total**. Os itens podem ser enviados já no cadastro ou adicionados depois. Itens não podem ser mexidos em encomenda entregue ou cancelada.
+
+**Alterações e histórico.** A data de entrega e as observações só podem ser alteradas até `prazoAlteracaoDias` dias antes da entrega (definido no tipo de encomenda). Depois disso, um funcionário precisa registrar uma **autorização excepcional**, que libera uma única alteração. Toda alteração exige o funcionário responsável e o motivo, e gera um registro em `HistoricoAlteracao` para cada campo alterado (valor anterior, valor novo, data e se foi excepcional). A própria autorização também fica registrada. O histórico é somente leitura.
 
 Encomendas não são excluídas: são canceladas, para preservar pagamentos e histórico.
 
@@ -389,6 +430,25 @@ Content-Type: application/json
 ```
 
 ```http
+PUT /encomendas/1
+Content-Type: application/json
+
+{
+  "dataEntrega": "2026-12-22",
+  "observacoes": "Bolo de chocolate, sem lactose e sem glúten",
+  "funcionarioId": 1,
+  "motivo": "Cliente pediu para adiar a entrega"
+}
+```
+
+```http
+PATCH /encomendas/1/autorizar-alteracao
+Content-Type: application/json
+
+{ "funcionarioId": 2, "motivo": "Liberado pela gerência" }
+```
+
+```http
 PATCH /encomendas/1/itens/2
 Content-Type: application/json
 
@@ -404,6 +464,43 @@ Content-Type: application/json
 
 </details>
 
+### Pagamentos
+
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/encomendas/{encomendaId}/pagamentos` | Registra um pagamento da encomenda |
+| `GET` | `/encomendas/{encomendaId}/pagamentos` | Resumo financeiro: valor total, total pago, saldo devedor, se está quitada e a lista de pagamentos |
+| `GET` | `/pagamentos/{id}` | Busca um pagamento pelo id |
+| `PATCH` | `/pagamentos/{id}/valor` | Corrige o valor |
+| `PATCH` | `/pagamentos/{id}/forma` | Corrige a forma de pagamento |
+| `PATCH` | `/pagamentos/{id}/observacao` | Atualiza a observação |
+
+Regras:
+
+- O valor de um pagamento não pode ser maior que o **saldo devedor** (valor total da encomenda menos o que já foi pago). Assim é possível pagar em partes (sinal + restante), mas nunca pagar a mais.
+- Encomenda sem itens, já quitada ou cancelada não recebe pagamento. Pagamentos de encomenda cancelada não podem ser alterados.
+- Diminuir ou remover itens não pode deixar o valor total abaixo do que já foi pago.
+- Pagamentos não são excluídos: lançamentos errados são corrigidos pelos `PATCH`.
+
+<details>
+<summary>Exemplos de requisição</summary>
+
+```http
+POST /encomendas/1/pagamentos
+Content-Type: application/json
+
+{ "valor": 100.00, "formaPagamento": "PIX", "observacao": "Sinal", "funcionarioId": 1 }
+```
+
+```http
+PATCH /pagamentos/1/valor
+Content-Type: application/json
+
+{ "valor": 120.00 }
+```
+
+</details>
+
 ---
 
 ## Tratamento de exceções
@@ -415,7 +512,7 @@ O `GlobalExceptionHandler` (`@RestControllerAdvice`) centraliza os erros da API 
 | Recurso não encontrado | `RecursoNaoEncontradoException` | `404 Not Found` |
 | Dados de entrada inválidos (Bean Validation) | `MethodArgumentNotValidException` | `400 Bad Request` |
 | Regra da aplicação verificada no service (ex.: CPF ou e-mail já cadastrado, cliente inativo) | `RegraDeNegocioException` | `409 Conflict` |
-| Violação de regra de domínio nas entidades | `IllegalArgumentException`, `IllegalStateException` | `422 Unprocessable Entity` |
+| Violação de regra de domínio nas entidades | `IllegalArgumentException`, `IllegalStateException` | `422 Unprocessable Content` |
 
 ---
 
@@ -449,7 +546,10 @@ Crie também um login/usuário com permissão sobre esse banco (ou use um já ex
 
 ### 3. Configurar a conexão
 
-Edite `src/main/resources/application.yaml` com os dados do seu ambiente:
+Os dados de acesso ao banco **não ficam no repositório**: cada pessoa cria um arquivo local com os dados do próprio computador.
+
+1. Na pasta `config/`, copie o arquivo `application-local.example.yaml` e renomeie a cópia para **`application-local.yaml`**.
+2. Preencha com os dados do seu SQL Server:
 
 ```yaml
 spring:
@@ -459,7 +559,9 @@ spring:
     password: sua_senha
 ```
 
+- O arquivo `config/application-local.yaml` está no `.gitignore`, então **não é enviado ao GitHub**.
 - Ajuste a **porta** (o padrão do SQL Server é `1433`; instâncias nomeadas podem usar outra).
+- Alternativa: definir as variáveis de ambiente `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
 - Com `ddl-auto: update`, o Hibernate **cria e atualiza as tabelas automaticamente** a partir das entidades.
 
 ### 4. Compilar
@@ -488,7 +590,37 @@ spring:
 
 Também é possível executar a classe `SistemaEncomendasApplication` diretamente pela IDE.
 
+Depois de iniciar, abra **http://localhost:8080** para usar a interface web.
+
 Ao iniciar, a aplicação gera as tabelas `clientes`, `funcionarios`, `produtos`, `tipos_encomenda`, `encomendas`, `itens_encomenda`, `pagamentos` e `historicos_alteracao`, e passa a responder em `http://localhost:8080`. Teste, por exemplo, `GET http://localhost:8080/clientes`.
+
+---
+
+## Testes automatizados
+
+Os testes de unidade (JUnit 5) verificam as regras de domínio das entidades e **não precisam de banco de dados**:
+
+| Classe de teste | O que verifica |
+|---|---|
+| `EncomendaTest` | Status (ordem, cancelamento), itens e valor total, preço do momento do pedido, prazo de alteração e autorização excepcional |
+| `PagamentoTest` | Valor positivo e bloqueio em encomenda cancelada |
+| `ProdutoTest` | Preço não negativo, ativação e desativação |
+| `TipoEncomendaTest` | Prazo de alteração não negativo |
+| `HistoricoAlteracaoTest` | Motivo e campo alterado obrigatórios |
+
+Para rodar só os testes de unidade:
+
+```powershell
+# Windows
+.\mvnw.cmd test "-Dtest=*Test"
+```
+
+```bash
+# Linux / macOS
+./mvnw test -Dtest='*Test'
+```
+
+O comando `mvnw test` (sem filtro) também executa `SistemaEncomendasApplicationTests`, que sobe a aplicação inteira e **precisa do SQL Server ligado e configurado**.
 
 ---
 
@@ -498,8 +630,7 @@ Ao iniciar, a aplicação gera as tabelas `clientes`, `funcionarios`, `produtos`
 |---|---|---|
 | 1ª entrega | Proposta do sistema | ✅ Concluída |
 | 2ª entrega | Modelagem do domínio, diagrama UML e definição da arquitetura | ✅ Concluída |
-| Etapa atual | Repositories, Services, DTOs, Mappers, Controllers e tratamento de exceções dos módulos `cliente`, `funcionario`, `tipoencomenda`, `produto` e `encomenda` (com itens e valor total) | 🟡 Em andamento |
-| Próximas etapas | Edição da encomenda com registro de histórico; módulos `pagamento` e `historico`; testes | Planejado |
+| 3ª etapa | Repositories, Services, DTOs, Mappers e Controllers de todos os módulos (`cliente`, `funcionario`, `tipoencomenda`, `produto`, `encomenda`, `pagamento`, `historico`), tratamento de exceções e testes automatizados | ✅ Concluída |
 
 ---
 
