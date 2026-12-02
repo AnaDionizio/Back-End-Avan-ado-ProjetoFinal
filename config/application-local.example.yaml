@@ -1,0 +1,10 @@
+# MODELO de configuração local.
+# 1. Copie este arquivo para "application-local.yaml" (nesta mesma pasta "config").
+# 2. Preencha com os dados do SQL Server do SEU computador.
+# O arquivo application-local.yaml não é enviado ao GitHub.
+
+spring:
+  datasource:
+    url: jdbc:sqlserver://localhost:1433;databaseName=sistema_encomendas;encrypt=true;trustServerCertificate=true
+    username: seu_usuario
+    password: sua_senha

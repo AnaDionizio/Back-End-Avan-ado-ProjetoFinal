@@ -10,7 +10,6 @@ import sistema_encomendas.produto.dto.ProdutoRequestDTO;
 import sistema_encomendas.produto.dto.ProdutoResponseDTO;
 import sistema_encomendas.produto.entity.Produto;
 import sistema_encomendas.produto.mapper.ProdutoMapper;
-import sistema_encomendas.produto.repository.ProdutoRepository;
 import sistema_encomendas.shared.exception.RecursoNaoEncontradoException;
 
 @Service

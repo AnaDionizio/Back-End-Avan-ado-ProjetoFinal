@@ -1,0 +1,8 @@
+# Configuração local (NÃO vai para o GitHub).
+# Dados de conexão do SQL Server deste computador.
+
+spring:
+  datasource:
+    url: jdbc:sqlserver://localhost:55778;databaseName=sistema_encomendas;encrypt=true;trustServerCertificate=true
+    username: sistema_app
+    password: 12348765

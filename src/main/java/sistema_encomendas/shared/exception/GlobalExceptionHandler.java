@@ -36,6 +36,6 @@ public class GlobalExceptionHandler {
     /** Regras de negócio lançadas pelas entidades. */
     @ExceptionHandler({IllegalArgumentException.class, IllegalStateException.class})
     public ProblemDetail regraDeNegocio(RuntimeException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_CONTENT, ex.getMessage());
     }
 }
