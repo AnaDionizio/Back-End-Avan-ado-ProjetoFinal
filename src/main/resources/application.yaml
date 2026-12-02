@@ -1,9 +1,14 @@
 
 spring:
+  # Os dados de conexão de cada pessoa ficam em config/application-local.yaml,
+  # que NÃO vai para o GitHub (está no .gitignore). Veja o README, seção "Configurar a conexão".
+  config:
+    import: optional:file:./config/application-local.yaml
+
   datasource:
-    url: jdbc:sqlserver://localhost:55778;databaseName=sistema_encomendas;encrypt=true;trustServerCertificate=true
-    username: sistema_app
-    password: 12348765
+    url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=sistema_encomendas;encrypt=true;trustServerCertificate=true}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
 
   jpa:

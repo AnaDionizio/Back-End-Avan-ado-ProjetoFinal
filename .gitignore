@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Configuração local (credenciais do banco de cada pessoa) ###
+config/application-local.yaml

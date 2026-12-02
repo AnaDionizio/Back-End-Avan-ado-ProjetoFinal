@@ -1,4 +1,4 @@
-package sistema_encomendas.pagamento;
+package sistema_encomendas.pagamento.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
