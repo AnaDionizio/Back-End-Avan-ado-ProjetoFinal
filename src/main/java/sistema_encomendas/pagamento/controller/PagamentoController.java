@@ -20,7 +20,6 @@ import sistema_encomendas.pagamento.dto.ResumoPagamentosResponseDTO;
 import sistema_encomendas.pagamento.dto.ValorPagamentoRequestDTO;
 import sistema_encomendas.pagamento.service.PagamentoService;
 
-/** Pagamentos não são excluídos: valores lançados errado são corrigidos pelos PATCH. */
 @RestController
 public class PagamentoController {
 

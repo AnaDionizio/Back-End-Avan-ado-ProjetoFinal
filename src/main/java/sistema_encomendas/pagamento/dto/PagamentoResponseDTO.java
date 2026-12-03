@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 import sistema_encomendas.shared.enums.FormaPagamento;
 
-/** Dados de saída de um pagamento. */
+
 public record PagamentoResponseDTO(
         Long id,
         BigDecimal valor,

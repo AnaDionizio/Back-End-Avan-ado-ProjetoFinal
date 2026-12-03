@@ -41,8 +41,8 @@ const $$ = (seletor, raiz = document) => Array.from(raiz.querySelectorAll(seleto
 
 function esc(valor) {
   return String(valor ?? "")
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -75,8 +75,8 @@ function textoPrazo(iso) {
 
 function opcoes(mapa, selecionado) {
   return Object.entries(mapa)
-    .map(([valor, nome]) => `<option value="${valor}" ${valor === selecionado ? "selected" : ""}>${esc(nome)}</option>`)
-    .join("");
+      .map(([valor, nome]) => `<option value="${valor}" ${valor === selecionado ? "selected" : ""}>${esc(nome)}</option>`)
+      .join("");
 }
 
 /** Lê um <form> como objeto; campos vazios viram null */
@@ -176,8 +176,8 @@ function montarOperador() {
   const salvo = Number(local.ler("operadorId"));
   const atual = ativos.some((f) => f.id === salvo) ? salvo : ativos[0]?.id;
   select.innerHTML = ativos.length
-    ? ativos.map((f) => `<option value="${f.id}" ${f.id === atual ? "selected" : ""}>${esc(f.nome)}</option>`).join("")
-    : `<option value="">Cadastre um funcionário</option>`;
+      ? ativos.map((f) => `<option value="${f.id}" ${f.id === atual ? "selected" : ""}>${esc(f.nome)}</option>`).join("")
+      : `<option value="">Cadastre um funcionário</option>`;
 }
 
 function exigirOperador() {
@@ -254,12 +254,12 @@ async function telaQuadro(main) {
   const desenhar = (filtro = "") => {
     const termo = filtro.toLowerCase();
     const visiveis = encomendas.filter((e) =>
-      !termo || String(e.id) === termo.replace("#", "") || nomeDe("clientes", e.clienteId).toLowerCase().includes(termo));
+        !termo || String(e.id) === termo.replace("#", "") || nomeDe("clientes", e.clienteId).toLowerCase().includes(termo));
 
     $("#quadro").innerHTML = colunas.map((status) => {
       const daColuna = visiveis
-        .filter((e) => e.status === status)
-        .sort((a, b) => a.dataEntrega.localeCompare(b.dataEntrega));
+          .filter((e) => e.status === status)
+          .sort((a, b) => a.dataEntrega.localeCompare(b.dataEntrega));
       return `
         <section class="coluna" style="--cor-etapa:${STATUS[status].cor}" aria-label="${STATUS[status].nome}">
           <div class="coluna-titulo"><h2>${STATUS[status].nome}</h2><span class="contagem">${daColuna.length}</span></div>
@@ -445,7 +445,7 @@ async function telaDetalhe(main, id) {
   const proximo = ETAPAS[indiceAtual + 1];
   const produtosAtivos = cache.produtos.filter((p) => p.ativo);
   const percentual = Number(pagamentos.valorTotal) > 0
-    ? Math.min(100, (Number(pagamentos.totalPago) / Number(pagamentos.valorTotal)) * 100) : 0;
+      ? Math.min(100, (Number(pagamentos.totalPago) / Number(pagamentos.valorTotal)) * 100) : 0;
 
   main.innerHTML = `
     <a class="voltar" href="#/encomendas">Voltar ao quadro</a>
@@ -513,8 +513,8 @@ async function telaDetalhe(main, id) {
           <h2>Entrega e observações</h2>
           ${finalizada ? `<p class="vazio">Não é possível alterar uma encomenda ${cancelada ? "cancelada" : "entregue"}.</p>` : `
             <p style="margin-top:0">${dentroDoPrazo
-              ? `Pode ser alterada até <strong>${dataLonga(limiteISO)}</strong> (${prazoDias} dia${prazoDias === 1 ? "" : "s"} antes da entrega).`
-              : `O prazo para alterações terminou em <strong>${dataLonga(limiteISO)}</strong>. Para alterar, é preciso registrar uma autorização.`}</p>
+      ? `Pode ser alterada até <strong>${dataLonga(limiteISO)}</strong> (${prazoDias} dia${prazoDias === 1 ? "" : "s"} antes da entrega).`
+      : `O prazo para alterações terminou em <strong>${dataLonga(limiteISO)}</strong>. Para alterar, é preciso registrar uma autorização.`}</p>
 
             ${dentroDoPrazo ? "" : `
             <details class="formulario">
@@ -638,7 +638,7 @@ async function telaDetalhe(main, id) {
     if (!exigirOperador()) return;
     const d = lerForm(ev.target);
     if (await executar(() => api("PATCH", `/encomendas/${id}/autorizar-alteracao`, { funcionarioId: operadorId(), motivo: d.motivo }),
-      "Alteração autorizada. Agora a encomenda pode ser alterada uma vez.")) recarregar();
+        "Alteração autorizada. Agora a encomenda pode ser alterada uma vez.")) recarregar();
   });
 
   // Pagamento
@@ -703,7 +703,7 @@ const CADASTROS = {
     campos: [
       { nome: "nome", rotulo: "Nome", obrigatorio: true, inteiro: true },
       { nome: "email", rotulo: "E-mail", tipo: "email", obrigatorio: true, inteiro: true },
-      { nome: "senha", rotulo: "Senha", tipo: "password", ajuda: "Mínimo de 6 caracteres. Obrigatória no cadastro; na edição, deixe em branco para manter." },
+      { nome: "senha", rotulo: "Senha", tipo: "password", ajuda: "Mínimo de 6 caracteres. Obrigatória no cadastro; na edição, preencha só para trocar a senha." },
       { nome: "setor", rotulo: "Setor", opcoes: SETORES, obrigatorio: true },
     ],
   },
@@ -764,16 +764,22 @@ async function telaCadastro(main, chave, emEdicao = null) {
     const ativo = b.dataset.ativo === "true";
     const acao = ativo ? "desativar" : cfg.reativar;
     if (await executar(() => api("PATCH", `${cfg.caminho}/${b.dataset.alternar}/${acao}`),
-      ativo ? "Cadastro desativado." : "Cadastro reativado.")) telaCadastro(main, chave, emEdicao);
+        ativo ? "Cadastro desativado." : "Cadastro reativado.")) telaCadastro(main, chave, emEdicao);
   }));
 
   $("#form-cadastro").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const d = lerForm(ev.target);
     cfg.campos.filter((c) => c.numero).forEach((c) => { if (d[c.nome] !== null) d[c.nome] = Number(d[c.nome]); });
-    const ok = await executar(
-      () => item ? api("PUT", `${cfg.caminho}/${item.id}`, d) : api("POST", cfg.caminho, d),
-      item ? "Alterações salvas." : `${cfg.singular[0].toUpperCase()}${cfg.singular.slice(1)} cadastrado.`);
+    // Funcionário: a edição (PUT) não muda a senha; se ela foi preenchida, usa a rota própria de troca de senha
+    const novaSenha = chave === "funcionarios" && item ? d.senha : null;
+    if (novaSenha !== null && novaSenha.length < 6) { avisar("A senha deve ter pelo menos 6 caracteres.", "erro"); return; }
+    const ok = await executar(async () => {
+      if (!item) return api("POST", cfg.caminho, d);
+      await api("PUT", `${cfg.caminho}/${item.id}`, d);
+      if (novaSenha) await api("PATCH", `${cfg.caminho}/${item.id}/senha`, { novaSenha });
+    }, item ? (novaSenha ? "Alterações e nova senha salvas." : "Alterações salvas.")
+        : `${cfg.singular[0].toUpperCase()}${cfg.singular.slice(1)} cadastrado.`);
     if (ok) telaCadastro(main, chave);
   });
 }
@@ -782,8 +788,8 @@ function campoHtml(c, item) {
   const valor = item && c.nome !== "senha" ? item[c.nome] ?? "" : "";
   const obrigatorio = c.obrigatorio || (c.nome === "senha" && !item);
   const controle = c.opcoes
-    ? `<select name="${c.nome}" ${obrigatorio ? "required" : ""}>${opcoes(c.opcoes, valor || Object.keys(c.opcoes)[0])}</select>`
-    : `<input name="${c.nome}" type="${c.tipo ?? "text"}" value="${esc(valor)}" ${obrigatorio ? "required" : ""}
+      ? `<select name="${c.nome}" ${obrigatorio ? "required" : ""}>${opcoes(c.opcoes, valor || Object.keys(c.opcoes)[0])}</select>`
+      : `<input name="${c.nome}" type="${c.tipo ?? "text"}" value="${esc(valor)}" ${obrigatorio ? "required" : ""}
         ${c.passo ? `step="${c.passo}"` : ""} ${c.min ? `min="${c.min}"` : ""} ${c.padrao ? `pattern="${c.padrao}"` : ""}>`;
   return `
     <label class="campo ${c.inteiro ? "inteiro" : ""}">

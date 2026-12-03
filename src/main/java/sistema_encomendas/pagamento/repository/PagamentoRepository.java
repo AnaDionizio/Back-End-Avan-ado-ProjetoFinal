@@ -15,7 +15,7 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, Long> {
 
     List<Pagamento> findByEncomendaIdOrderByDataPagamentoAscIdAsc(Long encomendaId);
 
-    /** Soma de todos os pagamentos de uma encomenda (zero quando não há pagamentos). */
+
     @Query("select coalesce(sum(p.valor), 0) from Pagamento p where p.encomenda.id = :encomendaId")
     BigDecimal somarValoresPorEncomenda(@Param("encomendaId") Long encomendaId);
 }

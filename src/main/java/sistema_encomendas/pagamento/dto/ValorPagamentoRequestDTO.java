@@ -6,7 +6,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
 
-/** Corpo do PATCH /pagamentos/{id}/valor */
 public record ValorPagamentoRequestDTO(
 
         @NotNull(message = "O valor é obrigatório")

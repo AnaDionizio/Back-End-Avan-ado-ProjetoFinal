@@ -21,10 +21,7 @@ import sistema_encomendas.shared.enums.StatusEncomenda;
 import sistema_encomendas.shared.exception.RecursoNaoEncontradoException;
 import sistema_encomendas.shared.exception.RegraDeNegocioException;
 
-/**
- * Pagamentos de encomendas.
- * Regra principal: a soma dos pagamentos nunca pode passar do valor total da encomenda.
- */
+
 @Service
 public class PagamentoService {
 

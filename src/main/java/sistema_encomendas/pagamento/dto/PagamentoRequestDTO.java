@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Size;
 
 import sistema_encomendas.shared.enums.FormaPagamento;
 
-/** Corpo do POST /encomendas/{encomendaId}/pagamentos */
+
 public record PagamentoRequestDTO(
 
         @NotNull(message = "O valor é obrigatório")

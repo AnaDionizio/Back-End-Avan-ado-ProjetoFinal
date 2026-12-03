@@ -11,10 +11,7 @@ import sistema_encomendas.funcionario.entity.Funcionario;
 @Component
 public class FuncionarioMapper {
 
-    /**
-     * Cria a entidade a partir do DTO. A senha já deve chegar com hash,
-     * pois o mapper não é responsável por criptografia.
-     */
+
     public Funcionario toEntity(FuncionarioRequestDTO dto, String senhaHash) {
         return new Funcionario(
                 dto.nome(),

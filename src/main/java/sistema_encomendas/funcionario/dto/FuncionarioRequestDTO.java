@@ -7,11 +7,7 @@ import jakarta.validation.constraints.Size;
 
 import sistema_encomendas.shared.enums.SetorFuncionario;
 
-/**
- * Dados recebidos para cadastrar ou atualizar um funcionário.
- * A senha é obrigatória apenas no cadastro (validado no service);
- * na atualização ela é ignorada — para trocar a senha use o endpoint próprio.
- */
+
 public record FuncionarioRequestDTO(
 
         @NotBlank(message = "O nome é obrigatório")
@@ -30,14 +26,14 @@ public record FuncionarioRequestDTO(
         SetorFuncionario setor
 ) {
 
-    /** Corpo do PATCH /funcionarios/{id}/setor */
+
     public record AlterarSetor(
             @NotNull(message = "O setor é obrigatório")
             SetorFuncionario setor
     ) {
     }
 
-    /** Corpo do PATCH /funcionarios/{id}/senha */
+
     public record AlterarSenha(
             @NotBlank(message = "A nova senha é obrigatória")
             @Size(min = 6, message = "A senha deve ter pelo menos 6 caracteres")

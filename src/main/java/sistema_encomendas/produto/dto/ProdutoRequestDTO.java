@@ -8,7 +8,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Dados de entrada para cadastrar ou atualizar um produto. */
 public record ProdutoRequestDTO(
 
         @NotBlank(message = "O nome é obrigatório")
